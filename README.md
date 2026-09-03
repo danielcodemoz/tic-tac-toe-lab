@@ -1,9 +1,19 @@
-# Jogo do Galo / Tic-Tac-Toe
+# Jogo do Galo
 
-Jogo do Galo local (dois jogadores ou contra o computador, fácil). Local tic-tac-toe (PvP or vs computer, easy).
+Jogo do Galo no browser — dois jogadores no mesmo dispositivo, ou contra o computador (nível fácil). Interface em português e inglês.
 
-**Ao vivo / Live:** https://danielcodemoz.github.io/tic-tac-toe-lab/
+**Demo:** https://danielcodemoz.github.io/tic-tac-toe-lab/
 
-Portfólio: https://danielpro.dev
+## Stack
 
-Isto é um laboratório, não um produto de produção. This is a lab, not a production product.
+- HTML, CSS e JavaScript (`index.html`)
+
+## Correr localmente
+
+Abre `index.html` no browser.
+
+## Autor
+
+Daniel Marcos — consultor de TI em Maputo. Lab público, não é produto de cliente.
+
+https://danielpro.dev
