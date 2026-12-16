@@ -1,6 +1,6 @@
 # Jogo do Galo
 
-Jogo do Galo no browser — dois jogadores no mesmo dispositivo, ou contra o computador (nível fácil). Interface em português e inglês.
+Jogo do Galo no browser — dois jogadores no mesmo dispositivo, ou contra o computador (fácil, médio ou perfeito). A linha da vitória fica visível até se carregar em «Próxima partida». Podes jogar com X ou com O. A pontuação fica neste browser. Interface em português e inglês.
 
 **Demo:** https://danielcodemoz.github.io/tic-tac-toe-lab/
 
