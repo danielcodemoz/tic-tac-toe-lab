@@ -275,10 +275,17 @@ input:focus, select:focus, textarea:focus {
   <main>
 
     <h1 data-i18n="title">Jogo do Galo</h1>
-    <p class="lead" data-i18n="lead">Três em linha. Joga a dois no mesmo ecrã ou contra o computador (fácil).</p>
+    <p class="lead" data-i18n="lead">Três em linha. Joga a dois no mesmo ecrã ou contra o computador.</p>
     <div class="mode" role="group">
       <button type="button" class="btn" id="mode-pvp" aria-pressed="true" data-i18n="pvp">Dois jogadores</button>
       <button type="button" class="btn" id="mode-cpu" aria-pressed="false" data-i18n="cpu">Contra o computador</button>
+    </div>
+    <div class="mode" id="cpu-options">
+      <button type="button" class="btn" data-diff="easy" data-i18n="easy">Fácil</button>
+      <button type="button" class="btn" data-diff="medium" data-i18n="medium">Médio</button>
+      <button type="button" class="btn" data-diff="hard" data-i18n="hard">Difícil</button>
+      <button type="button" class="btn" data-side="X" data-i18n="playX">Jogo com X</button>
+      <button type="button" class="btn" data-side="O" data-i18n="playO">Jogo com O</button>
     </div>
     <div class="scores">
       <div class="card"><div class="n" id="score-x">0</div><div class="k" data-i18n="scoreX">Vitórias X</div></div>
@@ -289,6 +296,7 @@ input:focus, select:focus, textarea:focus {
     <div class="board" id="board" role="grid" aria-label="Tabuleiro"></div>
     <div class="actions">
       <button type="button" class="btn btn-accent" id="new-game" data-i18n="newgame">Novo jogo</button>
+      <button type="button" class="btn" id="next-round" data-i18n="nextBtn" hidden>Próxima partida</button>
       <button type="button" class="btn btn-ghost" id="reset-scores" data-i18n="resetscores">Repor pontuação</button>
     </div>
 
@@ -369,9 +377,16 @@ window.I18N = {
     code: "Código",
     labnote: "Laboratório, não um produto de produção.",
     title: "Jogo do Galo",
-    lead: "Três em linha. Joga a dois no mesmo ecrã ou contra o computador (fácil).",
+    lead: "Três em linha. Joga a dois no mesmo ecrã ou contra o computador.",
     pvp: "Dois jogadores",
     cpu: "Contra o computador",
+    easy: "Fácil",
+    medium: "Médio",
+    hard: "Difícil",
+    playX: "Jogo com X",
+    playO: "Jogo com O",
+    nextBtn: "Próxima partida",
+    cell: "Casa",
     scoreX: "Vitórias X",
     scoreD: "Empates",
     scoreO: "Vitórias O",
@@ -383,16 +398,23 @@ window.I18N = {
     winO: "O ganhou",
     draw: "Empate",
     cpuThinking: "O computador a jogar…",
-    nextRound: "próximo round…"
+    nextRound: "carrega em Próxima partida"
   },
   en: {
     tag: "Tic-Tac-Toe",
     code: "Code",
     labnote: "This is a lab, not a production product.",
     title: "Tic-Tac-Toe",
-    lead: "Three in a row. Play locally with a friend or versus the computer (easy).",
+    lead: "Three in a row. Play locally with a friend or versus the computer.",
     pvp: "Two players",
     cpu: "Versus computer",
+    easy: "Easy",
+    medium: "Medium",
+    hard: "Hard",
+    playX: "Play as X",
+    playO: "Play as O",
+    nextBtn: "Next round",
+    cell: "Cell",
     scoreX: "X wins",
     scoreD: "Draws",
     scoreO: "O wins",
@@ -404,22 +426,24 @@ window.I18N = {
     winO: "O wins",
     draw: "Draw",
     cpuThinking: "Computer is thinking…",
-    nextRound: "next round…"
+    nextRound: "press Next round"
   }
 };
 
 (function () {
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const STORE = "ttt-lab-v1";
   const boardEl = document.getElementById("board");
   const statusEl = document.getElementById("status");
   let cells = Array(9).fill(null);
   let turn = "X";
   let locked = false;
   let vsCpu = false;
+  let difficulty = "easy";
+  let humanSide = "X";
   let scores = { X: 0, O: 0, D: 0 };
   let winLine = [];
   let roundStarter = "X";
-  let nextTimer = null;
 
   function t(k) {
     var l = dmGetLang();
@@ -435,10 +459,35 @@ window.I18N = {
   }
   function paintStatus() {
     var w = winner(cells);
-    if (w) statusEl.textContent = w.who === "D" ? t("draw") : t(w.who === "X" ? "winX" : "winO");
-    else statusEl.textContent = t(turn === "X" ? "turnX" : "turnO");
+    var nextBtn = document.getElementById("next-round");
+    if (w && locked) {
+      statusEl.textContent = (w.who === "D" ? t("draw") : t(w.who === "X" ? "winX" : "winO")) + " — " + t("nextRound");
+      if (nextBtn) nextBtn.hidden = false;
+    } else {
+      statusEl.textContent = t(turn === "X" ? "turnX" : "turnO");
+      if (nextBtn) nextBtn.hidden = true;
+    }
   }
-  window.onLangChange = paintStatus;
+  window.onLangChange = function () { paintModes(); paintStatus(); };
+  function cpuMark() { return humanSide === "X" ? "O" : "X"; }
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        scores: scores, vsCpu: vsCpu, difficulty: difficulty, humanSide: humanSide
+      }));
+    } catch (e) {}
+  }
+  function paintModes() {
+    document.getElementById("mode-pvp").setAttribute("aria-pressed", vsCpu ? "false" : "true");
+    document.getElementById("mode-cpu").setAttribute("aria-pressed", vsCpu ? "true" : "false");
+    document.getElementById("cpu-options").hidden = !vsCpu;
+    document.querySelectorAll("[data-diff]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-diff") === difficulty ? "true" : "false");
+    });
+    document.querySelectorAll("[data-side]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-side") === humanSide ? "true" : "false");
+    });
+  }
 
   function render() {
     boardEl.innerHTML = "";
@@ -448,7 +497,7 @@ window.I18N = {
       btn.className = "cell" + (winLine.indexOf(i) >= 0 ? " win" : "");
       btn.textContent = v || "";
       btn.disabled = locked || !!v;
-      btn.setAttribute("aria-label", "cell " + (i + 1));
+      btn.setAttribute("aria-label", t("cell") + " " + (i + 1));
       btn.addEventListener("click", function () { play(i); });
       boardEl.appendChild(btn);
     });
@@ -456,38 +505,83 @@ window.I18N = {
     document.getElementById("score-o").textContent = scores.O;
     document.getElementById("score-d").textContent = scores.D;
     paintStatus();
+    paintModes();
   }
 
-  function easyMove() {
-    var empty = [];
-    cells.forEach(function (v, i) { if (!v) empty.push(i); });
+  function emptyIdx(b) {
+    var out = [];
+    b.forEach(function (v, i) { if (!v) out.push(i); });
+    return out;
+  }
+  function findWin(b, who) {
+    var empty = emptyIdx(b);
     for (var i = 0; i < empty.length; i++) {
-      var copy = cells.slice();
-      copy[empty[i]] = "O";
+      var copy = b.slice();
+      copy[empty[i]] = who;
       var w = winner(copy);
-      if (w && w.who === "O") return empty[i];
+      if (w && w.who === who) return empty[i];
+    }
+    return null;
+  }
+  function minimaxMove(board, me) {
+    var opp = me === "X" ? "O" : "X";
+    function score(b, player) {
+      var w = winner(b);
+      if (w) return w.who === "D" ? 0 : (w.who === me ? 1 : -1);
+      var empties = emptyIdx(b);
+      var best = player === me ? -2 : 2;
+      for (var i = 0; i < empties.length; i++) {
+        var nb = b.slice();
+        nb[empties[i]] = player;
+        var s = score(nb, player === me ? opp : me);
+        if (player === me) { if (s > best) best = s; }
+        else if (s < best) best = s;
+      }
+      return best;
+    }
+    var empties = emptyIdx(board);
+    var bestI = empties[0], bestS = -2;
+    for (var j = 0; j < empties.length; j++) {
+      var nb = board.slice();
+      nb[empties[j]] = me;
+      var s = score(nb, opp);
+      if (s > bestS) { bestS = s; bestI = empties[j]; }
+    }
+    return bestI;
+  }
+  function cpuMove() {
+    var me = turn;
+    var opp = me === "X" ? "O" : "X";
+    var empty = emptyIdx(cells);
+    if (!empty.length) return null;
+    if (difficulty === "hard") return minimaxMove(cells, me);
+    var win = findWin(cells, me);
+    if (win != null) return win;
+    if (difficulty === "medium") {
+      var block = findWin(cells, opp);
+      if (block != null) return block;
     }
     return empty[Math.floor(Math.random() * empty.length)];
   }
 
   function maybeCpuTurn() {
-    if (!(vsCpu && turn === "O" && !locked)) return;
+    if (!(vsCpu && turn === cpuMark() && !locked)) return;
     locked = true;
     statusEl.textContent = t("cpuThinking");
     setTimeout(function () {
+      if (winner(cells)) { locked = true; render(); return; }
       locked = false;
-      var m = easyMove();
+      var m = cpuMove();
       if (m == null) return;
-      cells[m] = "O";
+      cells[m] = turn;
       var w2 = winner(cells);
       if (w2) { finish(w2); return; }
-      turn = "X";
+      turn = turn === "X" ? "O" : "X";
       render();
     }, 280);
   }
 
   function startRound(keepStarter) {
-    if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; }
     cells = Array(9).fill(null);
     locked = false;
     winLine = [];
@@ -502,11 +596,8 @@ window.I18N = {
     winLine = w.line || [];
     if (w.who === "D") scores.D++;
     else scores[w.who]++;
+    save();
     render();
-    var msg = w.who === "D" ? t("draw") : t(w.who === "X" ? "winX" : "winO");
-    statusEl.textContent = msg + " — " + t("nextRound");
-    if (nextTimer) clearTimeout(nextTimer);
-    nextTimer = setTimeout(function () { startRound(false); }, 1100);
   }
 
   function play(i) {
@@ -525,22 +616,39 @@ window.I18N = {
   }
 
   document.getElementById("mode-pvp").addEventListener("click", function () {
-    vsCpu = false;
-    this.setAttribute("aria-pressed", "true");
-    document.getElementById("mode-cpu").setAttribute("aria-pressed", "false");
-    newGame();
+    vsCpu = false; save(); newGame();
   });
   document.getElementById("mode-cpu").addEventListener("click", function () {
-    vsCpu = true;
-    this.setAttribute("aria-pressed", "true");
-    document.getElementById("mode-pvp").setAttribute("aria-pressed", "false");
-    newGame();
+    vsCpu = true; save(); newGame();
+  });
+  document.querySelectorAll("[data-diff]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      difficulty = b.getAttribute("data-diff");
+      save(); paintModes();
+    });
+  });
+  document.querySelectorAll("[data-side]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      humanSide = b.getAttribute("data-side") === "O" ? "O" : "X";
+      save(); newGame();
+    });
   });
   document.getElementById("new-game").addEventListener("click", newGame);
+  document.getElementById("next-round").addEventListener("click", function () { startRound(false); });
   document.getElementById("reset-scores").addEventListener("click", function () {
     scores = { X: 0, O: 0, D: 0 };
+    save();
     newGame();
   });
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (saved && saved.scores) {
+      scores = { X: saved.scores.X || 0, O: saved.scores.O || 0, D: saved.scores.D || 0 };
+      vsCpu = !!saved.vsCpu;
+      if (saved.difficulty === "medium" || saved.difficulty === "hard") difficulty = saved.difficulty;
+      if (saved.humanSide === "O") humanSide = "O";
+    }
+  } catch (e) {}
   newGame();
 })();
 
