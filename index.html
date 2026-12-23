@@ -258,7 +258,7 @@ input:focus, select:focus, textarea:focus {
     }
 
   </style>
-</head>
+<style>:root{--x-mark:#0f766e;--o-mark:#a64278}html[data-theme="dark"]{--x-mark:#6ee7d3;--o-mark:#f2a9cd}.cell{border-radius:17px!important;font-size:clamp(2rem,6.5dvh,3.5rem)!important;line-height:1;transition:background .16s,box-shadow .16s}.cell.mark-X:not(.win){color:var(--x-mark)}.cell.mark-O:not(.win){color:var(--o-mark)}.cell.win{box-shadow:inset 0 0 0 3px var(--accent),0 4px 16px var(--accent-dim)}.btn{min-height:42px;border-radius:10px}.scores .card{border-radius:14px;border:1px solid var(--line)}.scores .card:first-child .n{color:var(--x-mark)}.scores .card:nth-child(2) .n{color:var(--o-mark)}.cell:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}@media(max-width:380px){.btn{padding:.35rem .6rem}.actions{gap:.25rem}.cell{border-radius:12px!important}}@media(prefers-reduced-motion:reduce){.cell{transition:none}}</style></head>
 <body>
   <header class="site-header">
     <a class="brand" href="https://danielpro.dev">Daniel Marcos <span>· Labs</span></a>
@@ -464,11 +464,11 @@ window.I18N = {
       statusEl.textContent = (w.who === "D" ? t("draw") : t(w.who === "X" ? "winX" : "winO")) + " — " + t("nextRound");
       if (nextBtn) nextBtn.hidden = false;
     } else {
-      statusEl.textContent = t(turn === "X" ? "turnX" : "turnO");
+      statusEl.textContent = vsCpu && locked && turn === cpuMark() ? t("cpuThinking") : t(turn === "X" ? "turnX" : "turnO");
       if (nextBtn) nextBtn.hidden = true;
     }
   }
-  window.onLangChange = function () { paintModes(); paintStatus(); };
+  window.onLangChange = function () { render(); };
   function cpuMark() { return humanSide === "X" ? "O" : "X"; }
   function save() {
     try {
@@ -494,10 +494,10 @@ window.I18N = {
     cells.forEach(function (v, i) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "cell" + (winLine.indexOf(i) >= 0 ? " win" : "");
+      btn.className = "cell" + (v ? " mark-" + v : "") + (winLine.indexOf(i) >= 0 ? " win" : "");
       btn.textContent = v || "";
       btn.disabled = locked || !!v;
-      btn.setAttribute("aria-label", t("cell") + " " + (i + 1));
+      btn.setAttribute("aria-label", t("cell") + " " + (i + 1) + ": " + (v || (dmGetLang()==="en"?"empty":"vazia")));
       btn.addEventListener("click", function () { play(i); });
       boardEl.appendChild(btn);
     });
@@ -564,11 +564,13 @@ window.I18N = {
     return empty[Math.floor(Math.random() * empty.length)];
   }
 
+  var cpuTimer=null;
   function maybeCpuTurn() {
     if (!(vsCpu && turn === cpuMark() && !locked)) return;
     locked = true;
-    statusEl.textContent = t("cpuThinking");
-    setTimeout(function () {
+    render();
+    cpuTimer=setTimeout(function () {
+      cpuTimer=null;
       if (winner(cells)) { locked = true; render(); return; }
       locked = false;
       var m = cpuMove();
@@ -582,6 +584,7 @@ window.I18N = {
   }
 
   function startRound(keepStarter) {
+    clearTimeout(cpuTimer);cpuTimer=null;
     cells = Array(9).fill(null);
     locked = false;
     winLine = [];
