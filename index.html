@@ -258,7 +258,27 @@ input:focus, select:focus, textarea:focus {
     }
 
   </style>
-<style>:root{--x-mark:#0f766e;--o-mark:#a64278}html[data-theme="dark"]{--x-mark:#6ee7d3;--o-mark:#f2a9cd}.cell{border-radius:17px!important;font-size:clamp(2rem,6.5dvh,3.5rem)!important;line-height:1;transition:background .16s,box-shadow .16s}.cell.mark-X:not(.win){color:var(--x-mark)}.cell.mark-O:not(.win){color:var(--o-mark)}.cell.win{box-shadow:inset 0 0 0 3px var(--accent),0 4px 16px var(--accent-dim)}.btn{min-height:42px;border-radius:10px}.scores .card{border-radius:14px;border:1px solid var(--line)}.scores .card:first-child .n{color:var(--x-mark)}.scores .card:nth-child(2) .n{color:var(--o-mark)}.cell:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}@media(max-width:380px){.btn{padding:.35rem .6rem}.actions{gap:.25rem}.cell{border-radius:12px!important}}@media(prefers-reduced-motion:reduce){.cell{transition:none}}</style></head>
+<style>:root{--x-mark:#0f766e;--o-mark:#a64278}html[data-theme="dark"]{--x-mark:#6ee7d3;--o-mark:#f2a9cd}.cell{border-radius:17px!important;font-size:clamp(2rem,6.5dvh,3.5rem)!important;line-height:1;transition:background .16s,box-shadow .16s}.cell.mark-X:not(.win){color:var(--x-mark)}.cell.mark-O:not(.win){color:var(--o-mark)}.cell.win{box-shadow:inset 0 0 0 3px var(--accent),0 4px 16px var(--accent-dim)}.btn{min-height:42px;border-radius:10px}.scores .card{border-radius:14px;border:1px solid var(--line)}.scores .card:first-child .n{color:var(--x-mark)}.scores .card:nth-child(2) .n{color:var(--o-mark)}.cell:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}@media(max-width:380px){.btn{padding:.35rem .6rem}.actions{gap:.25rem}.cell{border-radius:12px!important}}@media(prefers-reduced-motion:reduce){.cell{transition:none}}</style><style>
+.lab-tools{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.8rem 1rem;margin:1rem 0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--card,var(--panel)));font-variant-numeric:tabular-nums}
+.lab-tools>*{min-width:0;max-width:100%}
+.lab-tools :is(button,select,input){background:var(--card,var(--panel));border:1px solid color-mix(in srgb,currentColor 21%,transparent);color:var(--text);min-height:40px;padding:.5rem .75rem;border-radius:10px;font:inherit;font-size:.88rem}
+.lab-tools button{cursor:pointer;font-weight:600}
+.lab-tools button:is(:hover,[aria-pressed=true]){color:var(--accent);border-color:currentColor;background:var(--accent-dim)}
+.lab-tools small{color:var(--muted)}
+.lab-tools strong{margin-right:auto}
+main :is(input,select,button,textarea):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+main :is(.panel,.card){min-width:0}
+@media(max-width:520px){.lab-tools{padding:.65rem;gap:.5rem}.lab-tools strong{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){main *,main *:before{transition:none!important}}
+.moves{max-width:26rem;margin:.85rem auto;font-size:.9rem}.moves button:disabled{opacity:.5;cursor:default}.moves strong{flex-basis:auto}
+</style>
+<style>
+#cpu-options[hidden],.actions [hidden]{display:none!important}
+main{overflow-y:auto;overscroll-behavior:contain}
+main>*{flex-shrink:0}
+.moves{width:min(100%,320px);margin:.4rem auto;padding:.35rem .65rem}
+@media(max-height:860px){.board{width:min(242px,34dvh,98%)}.actions .btn{min-height:40px}}
+</style></head>
 <body>
   <header class="site-header">
     <a class="brand" href="https://danielpro.dev">Daniel Marcos <span>· Labs</span></a>
@@ -294,6 +314,7 @@ input:focus, select:focus, textarea:focus {
     </div>
     <p class="status" id="status"></p>
     <div class="board" id="board" role="grid" aria-label="Tabuleiro"></div>
+    <div class="lab-tools moves"><strong id="moves"></strong><button type="button" id="undo"></button></div>
     <div class="actions">
       <button type="button" class="btn btn-accent" id="new-game" data-i18n="newgame">Novo jogo</button>
       <button type="button" class="btn" id="next-round" data-i18n="nextBtn" hidden>Próxima partida</button>
@@ -489,7 +510,20 @@ window.I18N = {
     });
   }
 
+  var moves = [];
+  var undo = document.getElementById("undo");
+  undo.onclick = function () {
+    if (locked || !moves.length) return;
+    var previous = moves.pop();
+    cells = previous.cells;
+    turn = previous.turn;
+    render();
+  };
   function render() {
+    var en = dmGetLang() === "en";
+    undo.textContent = en ? "↶ Undo move" : "↶ Desfazer jogada";
+    undo.disabled = locked || !moves.length;
+    document.getElementById("moves").textContent = (en ? "Moves " : "Jogadas ") + cells.filter(Boolean).length + " / 9";
     boardEl.innerHTML = "";
     cells.forEach(function (v, i) {
       var btn = document.createElement("button");
@@ -586,6 +620,7 @@ window.I18N = {
   function startRound(keepStarter) {
     clearTimeout(cpuTimer);cpuTimer=null;
     cells = Array(9).fill(null);
+    moves = [];
     locked = false;
     winLine = [];
     if (!keepStarter) roundStarter = roundStarter === "X" ? "O" : "X";
@@ -605,6 +640,7 @@ window.I18N = {
 
   function play(i) {
     if (locked || cells[i]) return;
+    moves.push({cells:cells.slice(),turn:turn});
     cells[i] = turn;
     var w = winner(cells);
     if (w) { finish(w); return; }
