@@ -278,7 +278,14 @@ main{overflow-y:auto;overscroll-behavior:contain}
 main>*{flex-shrink:0}
 .moves{width:min(100%,320px);margin:.4rem auto;padding:.35rem .65rem}
 @media(max-height:860px){.board{width:min(242px,34dvh,98%)}.actions .btn{min-height:40px}}
-</style></head>
+</style><style>
+.site-header{backdrop-filter:blur(16px);gap:10px}.header-right{gap:8px;align-items:center}main h1{letter-spacing:-.042em;line-height:1.13;text-wrap:balance}.lead{max-width:70ch;line-height:1.65}.card{border-radius:16px;box-shadow:0 5px 22px #13273e0b}.btn,.btn-ghost,.btn-gold{min-height:38px}main :is(input,select,textarea){max-width:100%;min-width:0}main :is(.card,.panel){min-width:0}@media(max-width:540px){.site-header{flex-wrap:wrap}.header-right{flex-wrap:wrap;justify-content:flex-end}main h1{font-size:clamp(1.7rem,7vw,2.2rem)}main .card{padding:14px}.toolbar,.actions{flex-wrap:wrap}}
+.scores .card{padding:14px 8px;text-align:center}.scores .n{font-variant-numeric:tabular-nums}.cell{border-radius:14px;box-shadow:0 3px 0 #284d6216;background:linear-gradient(145deg,var(--accent-dim),transparent),var(--card)}.cell:empty:hover{box-shadow:inset 0 0 0 2px var(--accent)}.mode{gap:8px;flex-wrap:wrap}#new-game{min-height:44px;padding-inline:26px}#undo{min-height:44px}
+:is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--accent,#879efa);outline-offset:3px}
+@media(pointer:coarse){button:not(.cell){min-height:40px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
+</style>
+</head>
 <body>
   <header class="site-header">
     <a class="brand" href="https://danielpro.dev">Daniel Marcos <span>· Labs</span></a>
