@@ -285,6 +285,41 @@ main>*{flex-shrink:0}
 @media(pointer:coarse){button:not(.cell){min-height:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
 </style>
+<style>
+main .cell:focus-visible{outline-offset:-5px}main .cell.win{box-shadow:inset 0 0 0 3px var(--accent)}main #status{min-height:1.5em;font-weight:700}main #next-round[hidden]{display:none!important}
+</style>
+<style>
+/* Compact workspace, with the main controls above the fold. */
+html[data-theme="light"]{--accent:#126656;--muted:#4b5e70;--line:#d8e0e8}
+html[data-theme="dark"]{--muted:#b3c3d6;--line:#354255}
+body{font-variant-numeric:tabular-nums}
+body main h1{font-size:clamp(1.78rem,3.6vw,2.95rem);line-height:1.1;letter-spacing:-.044em;margin:0 0 .45rem;text-wrap:balance;color:var(--text)}
+body main .lead{font-size:1rem;line-height:1.52;max-width:70ch;margin-bottom:1.2rem}
+body header{padding-block:.75rem}
+body main :is(input,select,textarea){accent-color:var(--accent)}
+body :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+body main .lab-tools{border-radius:10px;padding:.65rem .85rem;gap:.6rem}
+main button:not(:disabled),summary{cursor:pointer}
+main button:disabled{cursor:default}
+main :is(.card,.panel){box-shadow:0 2px 5px #0a20350a;overflow-wrap:anywhere}
+@media(max-width:600px){
+ body main .lead{font-size:.94rem}
+ body main :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:16px}
+ body main .lab-tools{align-items:stretch}
+ body main .lab-tools :is(input:not([type=checkbox]),select){flex:1 1 9rem}
+ body main .lab-tools button,body main .btn{min-height:42px}
+ .header-right>.muted{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
+button#new-game::before{content:"";display:inline-block;vertical-align:-.16em;margin-right:.45em;width:1.1em;height:1.1em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2010a8%208%200%201%200-1%207M20%204v6h-6%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+
+
+
+
+button#undo::before{content:"";display:inline-block;vertical-align:-.16em;margin-right:.45em;width:1.1em;height:1.1em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%205%203%2011l6%206M3%2011h11q6%200%206%207%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+
+
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -319,8 +354,8 @@ main>*{flex-shrink:0}
       <div class="card"><div class="n" id="score-d">0</div><div class="k" data-i18n="scoreD">Empates</div></div>
       <div class="card"><div class="n" id="score-o">0</div><div class="k" data-i18n="scoreO">Vitórias O</div></div>
     </div>
-    <p class="status" id="status"></p>
-    <div class="board" id="board" role="grid" aria-label="Tabuleiro"></div>
+    <p class="status" id="status" role="status"></p>
+    <div class="board" id="board" role="group" aria-label="Tabuleiro"></div>
     <div class="lab-tools moves"><strong id="moves"></strong><button type="button" id="undo"></button></div>
     <div class="actions">
       <button type="button" class="btn btn-accent" id="new-game" data-i18n="newgame">Novo jogo</button>
@@ -520,7 +555,10 @@ window.I18N = {
   var moves = [];
   var undo = document.getElementById("undo");
   undo.onclick = function () {
-    if (locked || !moves.length) return;
+    if (!moves.length || (locked && !cpuTimer)) return;
+    clearTimeout(cpuTimer);
+    cpuTimer = null;
+    locked = false;
     var previous = moves.pop();
     cells = previous.cells;
     turn = previous.turn;
@@ -528,9 +566,11 @@ window.I18N = {
   };
   function render() {
     var en = dmGetLang() === "en";
-    undo.textContent = en ? "↶ Undo move" : "↶ Desfazer jogada";
-    undo.disabled = locked || !moves.length;
+    boardEl.setAttribute("aria-label", en ? "Board" : "Tabuleiro");
+    undo.textContent = en ? "Undo move" : "Desfazer jogada";
+    undo.disabled = !moves.length || (locked && !cpuTimer);
     document.getElementById("moves").textContent = (en ? "Moves " : "Jogadas ") + cells.filter(Boolean).length + " / 9";
+    const focusAt = [...boardEl.children].indexOf(document.activeElement);
     boardEl.innerHTML = "";
     cells.forEach(function (v, i) {
       var btn = document.createElement("button");
@@ -542,6 +582,10 @@ window.I18N = {
       btn.addEventListener("click", function () { play(i); });
       boardEl.appendChild(btn);
     });
+    if (focusAt >= 0) {
+      const order = [...boardEl.children];
+      order.slice(focusAt).concat(order.slice(0,focusAt)).find(b=>!b.disabled)?.focus({preventScroll:true});
+    }
     document.getElementById("score-x").textContent = scores.X;
     document.getElementById("score-o").textContent = scores.O;
     document.getElementById("score-d").textContent = scores.D;
@@ -609,7 +653,6 @@ window.I18N = {
   function maybeCpuTurn() {
     if (!(vsCpu && turn === cpuMark() && !locked)) return;
     locked = true;
-    render();
     cpuTimer=setTimeout(function () {
       cpuTimer=null;
       if (winner(cells)) { locked = true; render(); return; }
@@ -622,6 +665,7 @@ window.I18N = {
       turn = turn === "X" ? "O" : "X";
       render();
     }, 280);
+    render();
   }
 
   function startRound(keepStarter) {
@@ -662,9 +706,11 @@ window.I18N = {
   }
 
   document.getElementById("mode-pvp").addEventListener("click", function () {
+    if (!vsCpu) return;
     vsCpu = false; save(); newGame();
   });
   document.getElementById("mode-cpu").addEventListener("click", function () {
+    if (vsCpu) return;
     vsCpu = true; save(); newGame();
   });
   document.querySelectorAll("[data-diff]").forEach(function (b) {
@@ -675,6 +721,7 @@ window.I18N = {
   });
   document.querySelectorAll("[data-side]").forEach(function (b) {
     b.addEventListener("click", function () {
+      if (humanSide === b.dataset.side) return;
       humanSide = b.getAttribute("data-side") === "O" ? "O" : "X";
       save(); newGame();
     });
